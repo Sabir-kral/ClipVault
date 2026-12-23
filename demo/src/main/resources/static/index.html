@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipVault — Every link, locked in.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        @property --beam-angle {
+            syntax: "<angle>";
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        :root {
+            --bg: #04060b;
+            --surface: #090d16;
+            --surface-2: #0f1524;
+            --glass: rgba(12, 17, 29, 0.72);
+            --border: rgba(255, 255, 255, 0.085);
+            --border-strong: rgba(255, 255, 255, 0.2);
+            --text: #f7f9fc;
+            --text-2: #a3b0c6;
+            --text-3: #616f89;
+            --gold: #f5d08a;
+            --indigo: #7c83ff;
+            --cyan: #38bdf8;
+            --violet: #c084fc;
+            --ok: #34d399;
+            --ok-bg: rgba(52, 211, 153, 0.12);
+            --warn: #fbbf24;
+            --warn-bg: rgba(251, 191, 36, 0.12);
+            --danger: #fb7185;
+            --danger-bg: rgba(251, 113, 133, 0.14);
+            --radius-xl: 24px;
+            --radius-lg: 18px;
+            --radius-md: 13px;
+            --radius-sm: 10px;
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        html, body { margin: 0; padding: 0; min-height: 100%; overflow-x: hidden; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text);
+            background:
+                    radial-gradient(1100px 560px at 18% -10%, rgba(124, 131, 255, 0.22), transparent 60%),
+                    radial-gradient(920px 520px at 86% 4%, rgba(245, 208, 138, 0.13), transparent 58%),
+                    radial-gradient(760px 480px at 55% 42%, rgba(56, 189, 248, 0.08), transparent 65%),
+                    var(--bg);
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* Ambient atmosphere + filmic grain */
+        .cosmos { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .cosmos .orb {
+            position: absolute; border-radius: 50%; filter: blur(105px); opacity: 0.55;
+            animation: floatOrb 18s ease-in-out infinite alternate;
+        }
+        .cosmos .orb-1 {
+            width: 560px; height: 560px; left: -140px; top: -120px;
+            background: radial-gradient(circle, rgba(124, 131, 255, 0.45), transparent 70%);
+        }
+        .cosmos .orb-2 {
+            width: 520px; height: 520px; right: -160px; top: 40px;
+            background: radial-gradient(circle, rgba(245, 208, 138, 0.28), transparent 70%);
+            animation-delay: -6s;
+        }
+        .cosmos .orb-3 {
+            width: 640px; height: 340px; left: 50%; bottom: -140px; transform: translateX(-50%);
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 72%);
+            animation-delay: -11s;
+        }
+        .cosmos::after {
+            content: ""; position: absolute; inset: 0;
+            background-image:
+                    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 64px 64px;
+            mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 15%, transparent 82%);
+        }
+        @keyframes floatOrb {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(28px, -24px, 0) scale(1.08); }
+        }
+
+        .shell { position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; padding: 20px 22px 88px; }
+
+        /* Sticky Topbar */
+        .topbar {
+            position: sticky; top: 14px; z-index: 40;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 11px 18px; margin-bottom: 42px; border-radius: 999px;
+            background: rgba(8, 12, 22, 0.72); border: 1px solid var(--border);
+            backdrop-filter: blur(22px) saturate(165%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 24px 60px -28px rgba(0,0,0,0.95);
+            animation: rise 0.65s var(--ease) both;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+        .mark {
+            position: relative; width: 36px; height: 36px; border-radius: 11px;
+            display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #06080f;
+            background: linear-gradient(135deg, #fff5dc 0%, var(--gold) 48%, #d49b4b 100%);
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.35) inset, 0 10px 28px rgba(245, 208, 138, 0.28);
+        }
+        .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+        .brand-sub { font-size: 11.5px; color: var(--text-3); }
+
+        .nav-links { display: flex; align-items: center; gap: 24px; }
+        .nav-links a {
+            position: relative; color: var(--text-2); text-decoration: none; font-size: 13.5px; font-weight: 500;
+            transition: color 0.2s var(--ease);
+        }
+        .nav-links a::after {
+            content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            transform: scaleX(0); transition: transform 0.3s var(--ease);
+        }
+        .nav-links a:hover { color: var(--text); }
+        .nav-links a:hover::after { transform: scaleX(1); }
+        @media (max-width: 780px) { .nav-links { display: none; } }
+
+        .user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .chip {
+            display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+            font-size: 12px; font-family: 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text-2);
+        }
+        .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+        .chip.admin { color: var(--gold); background: rgba(245,208,138,0.1); border-color: rgba(245,208,138,0.32); }
+        .chip.admin .dot { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+        /* Hero */
+        .hero {
+            display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center;
+            padding: 16px 0 72px; animation: rise 0.75s var(--ease) 0.06s both;
+        }
+        @media (max-width: 940px) { .hero { grid-template-columns: 1fr; } }
+
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border-radius: 999px;
+            font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--gold);
+            background: linear-gradient(90deg, rgba(245,208,138,0.14), rgba(124,131,255,0.12));
+            border: 1px solid rgba(245,208,138,0.28); margin-bottom: 22px;
+        }
+        .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); animation: pulse 2.2s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } }
+
+        .hero h1 {
+            margin: 0 0 18px; font-size: clamp(46px, 6.8vw, 78px); line-height: 0.98;
+            letter-spacing: -0.045em; font-weight: 700;
+            background: linear-gradient(180deg, #ffffff 15%, #cbd5e1 68%, rgba(245,208,138,0.85) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero h1 em {
+            font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400;
+            letter-spacing: -0.01em; font-size: 1.08em;
+        }
+        .hero p { margin: 0 0 30px; font-size: 17px; line-height: 1.68; color: var(--text-2); max-width: 50ch; }
+        .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+        .hero-metrics {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+            margin-top: 38px; padding-top: 24px; border-top: 1px solid var(--border);
+        }
+        .metric-card {
+            padding: 12px 14px; border-radius: var(--radius-md);
+            background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05);
+        }
+        .metric-val { font-size: 21px; font-weight: 700; letter-spacing: -0.025em; color: var(--text); }
+        .metric-lbl { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+
+        /* Prismatic Beam Preview Card */
+        .beam-frame {
+            position: relative; border-radius: var(--radius-xl); padding: 1px;
+            background: conic-gradient(from var(--beam-angle), rgba(245,208,138,0.55), rgba(124,131,255,0.45), rgba(56,189,248,0.35), rgba(245,208,138,0.55));
+            animation: beamSpin 9s linear infinite, floatCard 6.5s ease-in-out infinite;
+            box-shadow: 0 36px 90px -28px rgba(0,0,0,0.95), 0 0 60px -20px rgba(124,131,255,0.28);
+            transform-style: preserve-3d; transition: transform 0.25s var(--ease);
+        }
+        @keyframes beamSpin { to { --beam-angle: 360deg; } }
+        @keyframes floatCard { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+
+        .preview-card {
+            border-radius: calc(var(--radius-xl) - 1px);
+            background: linear-gradient(165deg, rgba(16, 22, 36, 0.96), rgba(6, 9, 16, 0.98));
+            padding: 20px;
+        }
+        .preview-top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+        }
+        .dots { display: flex; gap: 6px; }
+        .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.18); display: block; }
+        .preview-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            padding: 13px 14px; border-radius: var(--radius-md);
+            background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06);
+            margin-bottom: 10px; transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+        }
+        .preview-row:hover { border-color: rgba(245,208,138,0.35); background: rgba(255,255,255,0.045); }
+        .preview-row:last-child { margin-bottom: 0; }
+        .orbit-mini {
+            position: relative; width: 46px; height: 46px; display: grid; place-items: center; flex-shrink: 0;
+        }
+        .orbit-mini::before {
+            content: ""; position: absolute; inset: 0; border-radius: 50%;
+            border: 1px dashed rgba(245, 208, 138, 0.6); animation: spin 11s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Sections & Bento */
+        section.block { padding: 62px 0; }
+        .section-head { margin-bottom: 26px; }
+        .section-head .kicker {
+            font-size: 11.5px; font-weight: 700; color: var(--gold);
+            text-transform: uppercase; letter-spacing: 0.12em;
+        }
+        .section-head h2 {
+            margin: 10px 0 10px; font-size: clamp(30px, 4vw, 44px);
+            letter-spacing: -0.035em; line-height: 1.08;
+        }
+        .section-head p { margin: 0; color: var(--text-2); max-width: 56ch; line-height: 1.65; }
+
+        .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .bento .span-2 { grid-column: span 2; }
+        @media (max-width: 840px) { .bento { grid-template-columns: 1fr; } .bento .span-2 { grid-column: auto; } }
+
+        .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        @media (max-width: 840px) { .steps { grid-template-columns: 1fr; } }
+        .step-num {
+            width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+            font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+            background: rgba(245,208,138,0.12); color: var(--gold); border: 1px solid rgba(245,208,138,0.28);
+            margin-bottom: 14px;
+        }
+
+        details.faq-item {
+            border-radius: var(--radius-md); background: var(--glass); border: 1px solid var(--border);
+            padding: 16px 20px; margin-bottom: 10px; backdrop-filter: blur(12px);
+            transition: border-color 0.2s var(--ease);
+        }
+        details.faq-item[open], details.faq-item:hover { border-color: var(--border-strong); }
+        details.faq-item summary { cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; }
+        details.faq-item p { margin: 10px 0 0; color: var(--text-2); font-size: 13.5px; line-height: 1.65; }
+
+        footer {
+            margin-top: 56px; padding: 26px 0 12px; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+            color: var(--text-3); font-size: 13px;
+        }
+
+        /* Panels, App, Modals */
+        .panel {
+            position: relative; border-radius: var(--radius-lg);
+            background: linear-gradient(165deg, rgba(18, 25, 42, 0.86), rgba(7, 10, 18, 0.94));
+            border: 1px solid var(--border); padding: 24px; margin-bottom: 16px;
+            backdrop-filter: blur(16px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 60px -34px rgba(0,0,0,0.9);
+            transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
+        }
+        .panel:hover { border-color: var(--border-strong); }
+        .panel h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 650; letter-spacing: -0.015em; }
+        .panel p.muted { margin: 0; color: var(--text-2); font-size: 13.5px; line-height: 1.6; }
+
+        .stack { display: flex; flex-direction: column; gap: 12px; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .tabs {
+            display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--radius-md);
+            background: var(--surface); border: 1px solid var(--border); margin-bottom: 20px;
+        }
+        .tab {
+            border: 0; background: transparent; color: var(--text-2); padding: 8px 16px;
+            border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .tab.active {
+            background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+            color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+        }
+
+        input, select {
+            height: 42px; padding: 0 13px; border-radius: var(--radius-sm);
+            border: 1px solid var(--border); background: rgba(4, 7, 13, 0.82);
+            color: var(--text); font-size: 13.5px; font-family: inherit;
+            transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+        }
+        input:focus, select:focus {
+            outline: none; border-color: rgba(245, 208, 138, 0.65);
+            box-shadow: 0 0 0 3px rgba(245, 208, 138, 0.14);
+        }
+
+        button {
+            position: relative; overflow: hidden;
+            height: 42px; padding: 0 18px; border-radius: var(--radius-sm);
+            border: 1px solid rgba(255,255,255,0.22);
+            background: linear-gradient(135deg, #fff2d1 0%, var(--gold) 52%, #cf9442 100%);
+            color: #07090f; font-size: 13.5px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            box-shadow: 0 10px 28px -10px rgba(245, 208, 138, 0.55);
+            transition: transform 0.14s var(--ease), filter 0.2s var(--ease);
+        }
+        button::after {
+            content: ""; position: absolute; inset: 0; transform: translateX(-120%) skewX(-20deg);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+            transition: transform 0.65s var(--ease);
+        }
+        button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+        button:hover::after { transform: translateX(140%) skewX(-20deg); }
+        button:active { transform: scale(0.98); }
+
+        button.ghost {
+            background: rgba(255,255,255,0.04); color: var(--text-2);
+            border-color: var(--border); box-shadow: none; font-weight: 600;
+        }
+        button.ghost:hover { color: var(--text); border-color: var(--border-strong); }
+        button.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(251,113,133,0.3); box-shadow: none; }
+        button.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(251,191,36,0.3); box-shadow: none; }
+        button.ok { background: var(--ok-bg); color: var(--ok); border-color: rgba(52,211,153,0.3); box-shadow: none; }
+        button.sm { height: 32px; padding: 0 11px; font-size: 12px; border-radius: 8px; }
+        button.lg { height: 48px; padding: 0 24px; font-size: 14.5px; border-radius: 12px; }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .stat { padding: 16px 18px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
+        .stat-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; }
+        .stat-val { margin-top: 6px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .clip {
+            display: flex; justify-content: space-between; align-items: center; gap: 14px;
+            padding: 14px 16px; border-radius: var(--radius-md);
+            background: rgba(8, 12, 21, 0.78); border: 1px solid var(--border); margin-bottom: 10px;
+            transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+        }
+        .clip:hover { border-color: rgba(245,208,138,0.32); transform: translateY(-1px); }
+        .clip-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .clip-url { margin-top: 4px; font-size: 12.5px; font-family: 'JetBrains Mono', monospace; word-break: break-all; }
+        .clip-url a { color: #93c5fd; text-decoration: none; }
+
+        .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .badge.tag { background: rgba(124,131,255,0.16); color: #c7d2fe; }
+        .badge.role { background: rgba(245,208,138,0.14); color: var(--gold); }
+        .badge.ok { background: var(--ok-bg); color: var(--ok); }
+        .badge.banned { background: var(--danger-bg); color: var(--danger); }
+
+        .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        th { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; background: var(--surface); }
+        .actions { display: flex; gap: 6px; }
+        .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .sec-head h3 { margin: 0; font-size: 15px; font-weight: 650; }
+        .err { color: var(--danger); font-size: 12.5px; min-height: 16px; }
+        .empty { color: var(--text-3); text-align: center; padding: 30px 0; font-size: 13.5px; }
+        .hidden { display: none !important; }
+
+        .backdrop {
+            position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+            background: rgba(2, 4, 9, 0.78); backdrop-filter: blur(12px);
+        }
+        .modal { width: 100%; max-width: 440px; margin: 0; animation: rise 0.25s var(--ease) both; }
+        @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    </style>
+</head>
+<body>
+<div class="cosmos" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<div class="shell">
+    <header class="topbar">
+        <a class="brand" href="#top">
+            <div class="mark">CV</div>
+            <div>
+                <div class="brand-title">ClipVault</div>
+                <div class="brand-sub">Every link, locked in.</div>
+            </div>
+        </a>
+        <nav class="nav-links" id="guestNav">
+            <a href="#features">Features</a>
+            <a href="#workflow">How it works</a>
+            <a href="#faq">FAQ</a>
+        </nav>
+        <div id="guestBar" class="user-bar">
+            <button class="ghost sm" onclick="openAuthModal(false)">Sign in</button>
+            <button class="sm" onclick="openAuthModal(true)">Start free</button>
+        </div>
+        <div id="userBar" class="user-bar hidden">
+            <span id="whoami" class="chip"><span class="dot"></span><span id="whoamiText"></span></span>
+            <span id="roleChip" class="chip admin hidden"><span class="dot"></span>ADMIN</span>
+            <button class="ghost sm" onclick="logout()">Sign out</button>
+        </div>
+    </header>
+
+    <main id="landingSection">
+        <section class="hero" id="top">
+            <div>
+                <div class="eyebrow"><span class="pulse"></span>Private Link Workspace</div>
+                <h1>Every link,<br/><em>locked in.</em></h1>
+                <p>Stop losing docs, repos, research threads, and videos across browser tabs. Organize every URL with instant tags, private account isolation, and clean moderation controls.</p>
+                <div class="hero-cta">
+                    <button class="lg" onclick="openAuthModal(true)">Create your vault</button>
+                    <button class="ghost lg" onclick="openAuthModal(false)">Sign in</button>
+                </div>
+                <div class="hero-metrics">
+                    <div class="metric-card"><div class="metric-val">100%</div><div class="metric-lbl">Per-user isolation</div></div>
+                    <div class="metric-card"><div class="metric-val">&lt; 50ms</div><div class="metric-lbl">Tag &amp; URL filtering</div></div>
+                    <div class="metric-card"><div class="metric-val">HTTP/S</div><div class="metric-lbl">Strict scheme guard</div></div>
+                </div>
+            </div>
+
+            <div class="beam-frame" id="tiltCard">
+                <div class="preview-card" aria-hidden="true">
+                    <div class="preview-top">
+                        <div class="dots"><i></i><i></i><i></i></div>
+                        <span class="chip" style="padding:3px 10px;font-size:11px;">vault://live</span>
+                    </div>
+                    <div class="preview-row">
+                        <div>
+                            <div class="clip-title">Architecture RFC <span class="badge tag">#docs</span></div>
+                            <div class="clip-url" style="color:var(--text-3);">https://vault.local/rfc-042</div>
+                        </div>
+                        <div class="orbit-mini"><span style="font-size:10px;color:var(--gold);font-family:'JetBrains Mono',monospace;">LOCK</span></div>
+                    </div>
+                    <div class="preview-row">
+                        <div>
+                            <div class="clip-title">Shader Reference <span class="badge tag">#graphics</span></div>
+                            <div class="clip-url" style="color:var(--text-3);">https://notes.local/glsl-sdf</div>
+                        </div>
+                        <span class="badge ok">VERIFIED</span>
+                    </div>
+                    <div class="preview-row">
+                        <div>
+                            <div class="clip-title">Release Checklist <span class="badge tag">#ops</span></div>
+                            <div class="clip-url" style="color:var(--text-3);">https://ops.local/runbook</div>
+                        </div>
+                        <span class="badge role">SHARED</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="features">
+            <div class="section-head">
+                <div class="kicker">Capabilities</div>
+                <h2>Built for serious link hoarding without the clutter.</h2>
+                <p>Everything you need to keep personal bookmarks tidy and teams safe from bad links.</p>
+            </div>
+            <div class="bento">
+                <div class="panel span-2">
+                    <h3>Instant Search &amp; Tagging</h3>
+                    <p class="muted">Filter thousands of saved links by title, domain, or tag in real time without leaving your workspace.</p>
+                </div>
+                <div class="panel">
+                    <h3>Isolated Vaults</h3>
+                    <p class="muted">Every account owns its clips strictly—other users can never enumerate or delete your entries.</p>
+                </div>
+                <div class="panel">
+                    <h3>URL Scheme Guard</h3>
+                    <p class="muted">Blocks dangerous protocols before they ever hit storage or render in a browser tab.</p>
+                </div>
+                <div class="panel">
+                    <h3>Account Controls</h3>
+                    <p class="muted">Role-based access, instant bans, credential resets, and vault audits in one console.</p>
+                </div>
+                <div class="panel">
+                    <h3>Keyboard-First Flow</h3>
+                    <p class="muted">Drop a URL, assign a tag, hit enter, and keep moving.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="workflow">
+            <div class="section-head">
+                <div class="kicker">Workflow</div>
+                <h2>Up and running in three steps.</h2>
+            </div>
+            <div class="steps">
+                <div class="panel">
+                    <div class="step-num">01</div>
+                    <h3>Claim your handle</h3>
+                    <p class="muted">Register a private account with BCrypt-hashed credentials and session cookies.</p>
+                </div>
+                <div class="panel">
+                    <div class="step-num">02</div>
+                    <h3>Clip &amp; tag</h3>
+                    <p class="muted">Save articles, repos, and references with lightweight tags for instant recall.</p>
+                </div>
+                <div class="panel">
+                    <div class="step-num">03</div>
+                    <h3>Govern at scale</h3>
+                    <p class="muted">Moderators can inspect vaults, edit metadata, or suspend abusive accounts.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="faq">
+            <div class="section-head">
+                <div class="kicker">FAQ</div>
+                <h2>Common questions</h2>
+            </div>
+            <details class="faq-item">
+                <summary>Can other users see the clips inside my vault?</summary>
+                <p>No. Standard clip endpoints scope reads, writes, and deletes strictly to your authenticated user ID.</p>
+            </details>
+            <details class="faq-item">
+                <summary>What happens if a link uses a non-web protocol?</summary>
+                <p>Only <code>http://</code> and <code>https://</code> URLs with a valid host are accepted; everything else is rejected.</p>
+            </details>
+            <details class="faq-item">
+                <summary>Can an admin accidentally lock themselves out?</summary>
+                <p>No. Self-banning, self-demotion, and deleting the active admin account are blocked.</p>
+            </details>
+        </section>
+
+        <footer>
+            <div><strong>ClipVault</strong> · Every link, locked in.</div>
+            <div class="row">
+                <a href="#features" style="color:var(--text-2);text-decoration:none;">Features</a>
+                <a href="#faq" style="color:var(--text-2);text-decoration:none;">FAQ</a>
+                <button class="ghost sm" onclick="openAuthModal(false)">Sign in</button>
+            </div>
+        </footer>
+    </main>
+
+    <section id="appSection" class="hidden">
+        <div class="tabs">
+            <button id="tabVault" class="tab active" onclick="switchTab('vault')">My Vault</button>
+            <button id="tabAdmin" class="tab hidden" onclick="switchTab('admin')">Admin Console</button>
+        </div>
+
+        <div id="vaultView">
+            <div class="panel">
+                <form id="clipForm" class="row">
+                    <input id="title" placeholder="Clip title" required style="flex:1;min-width:170px" />
+                    <input id="url" type="url" placeholder="https://example.com" required style="flex:2;min-width:220px" />
+                    <input id="tag" placeholder="Tag" style="width:130px" />
+                    <button type="submit">Save clip</button>
+                </form>
+            </div>
+            <div class="panel">
+                <input id="search" placeholder="Filter by title, URL, or tag..." style="width:100%;margin-bottom:14px" />
+                <div id="clipList"></div>
+            </div>
+        </div>
+
+        <div id="adminView" class="hidden">
+            <div class="stats">
+                <div class="stat"><div class="stat-label">Total Users</div><div class="stat-val" id="statUsers">0</div></div>
+                <div class="stat"><div class="stat-label">Banned Accounts</div><div class="stat-val" id="statBanned">0</div></div>
+                <div class="stat"><div class="stat-label">Total Vault Clips</div><div class="stat-val" id="statClips">0</div></div>
+            </div>
+            <div class="panel">
+                <div class="sec-head"><h3>Users</h3><button class="ghost sm" onclick="loadAdminData()">Sync</button></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Vault</th><th>Controls</th></tr></thead>
+                        <tbody id="adminUsersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="sec-head">
+                    <h3>Vaults <span id="vaultFilterLabel" style="color:var(--text-3);font-weight:400;"></span></h3>
+                    <button id="clearFilterBtn" class="ghost sm hidden" onclick="filterAdminClips(null, '')">All users</button>
+                </div>
+                <div id="adminClipsList"></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div id="authModal" class="backdrop hidden" onclick="if(event.target===this)closeAuthModal()">
+    <div class="panel modal">
+        <div class="sec-head">
+            <h3 id="authTitle">Sign in</h3>
+            <button class="ghost sm" onclick="closeAuthModal()">Close</button>
+        </div>
+        <form id="authForm" class="stack">
+            <input id="username" placeholder="Username" required autocomplete="username" />
+            <input id="password" type="password" placeholder="Password (6+ chars)" required autocomplete="current-password" />
+            <div id="authError" class="err"></div>
+            <button type="submit" id="authSubmit">Continue</button>
+            <button type="button" class="ghost sm" id="toggleMode">Create account</button>
+        </form>
+    </div>
+</div>
+
+<div id="editModal" class="backdrop hidden" onclick="if(event.target===this)closeModal()">
+    <div class="panel modal">
+        <div class="sec-head"><h3 id="modalTitle">Edit</h3></div>
+        <form id="modalForm" class="stack"></form>
+    </div>
+</div>
+
+<script>
+    let currentUser = null, registerMode = false, adminFilterUserId = null, adminFilterUsername = '';
+    const usersById = new Map(), clipsById = new Map();
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+
+    // Subtle pointer tilt on hero preview card
+    const tiltCard = $('tiltCard');
+    if (tiltCard && window.matchMedia('(pointer:fine)').matches) {
+        tiltCard.addEventListener('mousemove', (e) => {
+            const r = tiltCard.getBoundingClientRect();
+            const rx = ((e.clientY - r.top) / r.height - 0.5) * -9;
+            const ry = ((e.clientX - r.left) / r.width - 0.5) * 11;
+            tiltCard.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        });
+        tiltCard.addEventListener('mouseleave', () => { tiltCard.style.transform = ''; });
+    }
+
+    function setAuthMode(isRegister) {
+        registerMode = isRegister;
+        $('authTitle').textContent = registerMode ? 'Create your vault' : 'Sign in';
+        $('authSubmit').textContent = registerMode ? 'Create account' : 'Continue';
+        $('toggleMode').textContent = registerMode ? 'Have an account? Sign in' : 'Create account';
+        $('authError').textContent = '';
+    }
+    function openAuthModal(isRegister) { setAuthMode(isRegister); $('authModal').classList.remove('hidden'); $('username').focus(); }
+    function closeAuthModal() { $('authModal').classList.add('hidden'); }
+
+    $('toggleMode').addEventListener('click', () => setAuthMode(!registerMode));
+
+    $('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('authError').textContent = '';
+        const res = await fetch(registerMode ? '/api/auth/register' : '/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
+        });
+        if (!res.ok) {
+            $('authError').textContent = res.status === 403 ? 'Account is banned.' : 'Invalid credentials or duplicate username.';
+            return;
+        }
+        closeAuthModal();
+        enterApp(await res.json());
+    });
+
+    function enterApp(user) {
+        currentUser = user;
+        $('whoamiText').textContent = `@${user.username}`;
+        const isAdmin = user.role === 'ROLE_ADMIN';
+        $('roleChip').classList.toggle('hidden', !isAdmin);
+        $('tabAdmin').classList.toggle('hidden', !isAdmin);
+        $('guestNav').classList.add('hidden');
+        $('guestBar').classList.add('hidden');
+        $('landingSection').classList.add('hidden');
+        $('appSection').classList.remove('hidden');
+        $('userBar').classList.remove('hidden');
+        switchTab('vault');
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        currentUser = null;
+        $('appSection').classList.add('hidden');
+        $('userBar').classList.add('hidden');
+        $('guestNav').classList.remove('hidden');
+        $('guestBar').classList.remove('hidden');
+        $('landingSection').classList.remove('hidden');
+        $('authForm').reset();
+    }
+
+    function switchTab(tab) {
+        const isAdmin = tab === 'admin';
+        $('tabVault').classList.toggle('active', !isAdmin);
+        $('tabAdmin').classList.toggle('active', isAdmin);
+        $('vaultView').classList.toggle('hidden', isAdmin);
+        $('adminView').classList.toggle('hidden', !isAdmin);
+        isAdmin ? loadAdminData() : loadClips();
+    }
+
+    async function loadClips() {
+        const q = $('search').value.trim();
+        const res = await fetch(q ? `/api/clips?q=${encodeURIComponent(q)}` : '/api/clips');
+        if (res.status === 401 || res.status === 403) return logout();
+        const clips = await res.json();
+        $('clipList').innerHTML = clips.length ? clips.map(c => `
+        <div class="clip">
+          <div>
+            <div class="clip-title">${esc(c.title)}${c.tag ? `<span class="badge tag">#${esc(c.tag)}</span>` : ''}</div>
+            <div class="clip-url"><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(c.url)}</a></div>
+          </div>
+          <button class="danger sm" onclick="deleteMyClip(${Number(c.id)})">Delete</button>
+        </div>
+      `).join('') : '<div class="empty">No clips in your vault yet.</div>';
+    }
+
+    $('clipForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/clips', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: $('title').value.trim(), url: $('url').value.trim(), tag: $('tag').value.trim() || null })
+        });
+        if (res.ok) { e.target.reset(); loadClips(); }
+    });
+
+    async function deleteMyClip(id) { await fetch(`/api/clips/${id}`, { method: 'DELETE' }); loadClips(); }
+    $('search').addEventListener('input', loadClips);
+
+    async function loadAdminData() {
+        const [uRes, cRes] = await Promise.all([
+            fetch('/api/admin/users'),
+            fetch(adminFilterUserId ? `/api/admin/clips?userId=${adminFilterUserId}` : '/api/admin/clips')
+        ]);
+        if (!uRes.ok || !cRes.ok) return;
+        const users = await uRes.json(), clips = await cRes.json();
+
+        usersById.clear(); clipsById.clear();
+        users.forEach(u => usersById.set(u.id, u));
+        clips.forEach(c => clipsById.set(c.id, c));
+
+        $('statUsers').textContent = users.length;
+        $('statBanned').textContent = users.filter(u => u.banned).length;
+        $('statClips').textContent = clips.length;
+
+        $('adminUsersBody').innerHTML = users.map(u => {
+            const isSelf = currentUser && currentUser.username === u.username;
+            return `
+          <tr>
+            <td style="font-family:'JetBrains Mono',monospace">@${esc(u.username)}</td>
+            <td><span class="badge role">${u.role === 'ROLE_ADMIN' ? 'ADMIN' : 'USER'}</span></td>
+            <td><span class="badge ${u.banned ? 'banned' : 'ok'}">${u.banned ? 'BANNED' : 'ACTIVE'}</span></td>
+            <td style="font-variant-numeric:tabular-nums">${u.clipCount}</td>
+            <td class="actions">
+              <button class="ghost sm" onclick="filterAdminClips(${Number(u.id)})">Vault</button>
+              <button class="ghost sm" onclick="openEditUser(${Number(u.id)})">Edit</button>
+              ${!isSelf ? `<button class="${u.banned ? 'ok' : 'warn'} sm" onclick="toggleBan(${Number(u.id)}, ${!u.banned})">${u.banned ? 'Unban' : 'Ban'}</button>` : ''}
+              ${u.username !== 'admin' && !isSelf ? `<button class="danger sm" onclick="deleteUser(${Number(u.id)})">Delete</button>` : ''}
+            </td>
+          </tr>
+        `;
+        }).join('');
+
+        $('vaultFilterLabel').textContent = adminFilterUsername ? `· @${adminFilterUsername}` : '';
+        $('clearFilterBtn').classList.toggle('hidden', !adminFilterUserId);
+
+        $('adminClipsList').innerHTML = clips.length ? clips.map(c => `
+        <div class="clip">
+          <div>
+            <div class="clip-title">
+              ${esc(c.title)}
+              <span class="badge role">@${esc(c.ownerUsername)}</span>
+              ${c.tag ? `<span class="badge tag">#${esc(c.tag)}</span>` : ''}
+            </div>
+            <div class="clip-url"><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(c.url)}</a></div>
+          </div>
+          <div class="actions">
+            <button class="ghost sm" onclick="openEditClip(${Number(c.id)})">Edit</button>
+            <button class="danger sm" onclick="adminDeleteClip(${Number(c.id)})">Delete</button>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">No clips match this filter.</div>';
+    }
+
+    function filterAdminClips(id, name = '') {
+        adminFilterUserId = id;
+        adminFilterUsername = id ? (usersById.get(id)?.username || name) : '';
+        loadAdminData();
+    }
+    async function toggleBan(id, banned) { await fetch(`/api/admin/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ banned }) }); loadAdminData(); }
+    async function deleteUser(id) {
+        const u = usersById.get(id);
+        if (!u || !confirm(`Delete @${u.username} and all clips?`)) return;
+        await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+        if (adminFilterUserId === id) filterAdminClips(null, ''); else loadAdminData();
+    }
+    async function adminDeleteClip(id) { await fetch(`/api/admin/clips/${id}`, { method: 'DELETE' }); loadAdminData(); }
+    function closeModal() { $('editModal').classList.add('hidden'); $('modalForm').innerHTML = ''; }
+
+    function openEditUser(id) {
+        const u = usersById.get(id);
+        if (!u) return;
+        const isSelf = currentUser && currentUser.username === u.username;
+        $('modalTitle').textContent = `Edit @${u.username}`;
+        $('modalForm').innerHTML = `
+        <input id="mUsername" value="${esc(u.username)}" required />
+        <input id="mPassword" type="password" placeholder="New password (blank = keep)" />
+        <select id="mRole" ${isSelf ? 'disabled' : ''}>
+          <option value="ROLE_USER" ${u.role === 'ROLE_USER' ? 'selected' : ''}>ROLE_USER</option>
+          <option value="ROLE_ADMIN" ${u.role === 'ROLE_ADMIN' ? 'selected' : ''}>ROLE_ADMIN</option>
+        </select>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      `;
+        $('modalForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { username: $('mUsername').value.trim(), password: $('mPassword').value || null };
+            if (!isSelf) payload.role = $('mRole').value;
+            const r = await fetch(`/api/admin/users/${u.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (r.ok) { closeModal(); loadAdminData(); }
+        };
+        $('editModal').classList.remove('hidden');
+    }
+
+    function openEditClip(id) {
+        const c = clipsById.get(id);
+        if (!c) return;
+        $('modalTitle').textContent = `Edit Clip (@${c.ownerUsername})`;
+        $('modalForm').innerHTML = `
+        <input id="mTitle" value="${esc(c.title)}" required />
+        <input id="mUrl" type="url" value="${esc(c.url)}" required />
+        <input id="mTag" value="${esc(c.tag || '')}" placeholder="Tag" />
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      `;
+        $('modalForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const r = await fetch(`/api/admin/clips/${c.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('mTitle').value.trim(), url: $('mUrl').value.trim(), tag: $('mTag').value.trim() }) });
+            if (r.ok) { closeModal(); loadAdminData(); }
+        };
+        $('editModal').classList.remove('hidden');
+    }
+
+    (async () => { const r = await fetch('/api/auth/me'); if (r.ok) enterApp(await r.json()); })();
+</script>
+</body>
+</html>
